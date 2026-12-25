@@ -1,0 +1,242 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>UNKNOWN SYSTEM</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#000;color:white;
+ font-family:Arial,sans-serif;overflow:hidden;
+}
+.scene{
+ position:fixed;inset:0;display:none;
+ align-items:center;justify-content:center;
+ flex-direction:column;text-align:center;
+ padding:25px;
+}
+.scene.active{display:flex}
+#eyeScene{background:#050505}
+.eye{width:190px;height:110px;
+ animation:pulse 2s infinite}
+.eye svg{width:100%;height:100%}
+.notice{
+ font-size:clamp(28px,8vw,48px);
+ letter-spacing:3px;margin-top:25px;
+ animation:flicker 2s infinite;
+}
+#terminalScene{
+ background:#000;align-items:flex-start;
+ justify-content:center;text-align:left;
+ font-family:monospace;padding:25px;
+}
+#terminal{
+ width:100%;font-size:clamp(13px,3.8vw,17px);
+ line-height:1.65;white-space:pre-wrap;
+ text-shadow:0 0 7px white;
+}
+#redScene{background:#bd002b}
+.ascii{
+ font-family:monospace;white-space:pre;
+ font-size:clamp(7px,2.1vw,12px);
+ line-height:1.1;text-align:center;
+}
+.redtitle{
+ font-size:clamp(27px,8vw,48px);
+ letter-spacing:3px;margin-bottom:35px;
+ animation:flicker .15s infinite;
+}
+#endScene{background:#000}
+.endtitle{font-size:30px;letter-spacing:5px}
+.sub{color:#777;font:12px monospace;margin-top:20px}
+#start{
+ position:fixed;inset:0;background:#000;
+ z-index:10;display:flex;align-items:center;
+ justify-content:center;flex-direction:column;
+ gap:25px;padding:25px;
+}
+#start button{
+ background:transparent;color:white;
+ border:1px solid #777;padding:17px 30px;
+ font-size:15px;letter-spacing:3px;
+}
+#start p{color:#777;font:12px monospace}
+.noise{
+ position:fixed;inset:0;pointer-events:none;
+ z-index:5;opacity:.08;
+ background:repeating-linear-gradient(
+ transparent 0px,transparent 3px,
+ #fff 4px,transparent 5px);
+ animation:scan .15s infinite;
+}
+@keyframes pulse{
+ 0%,100%{transform:scale(1);filter:drop-shadow(0 0 5px white)}
+ 50%{transform:scale(1.06);filter:drop-shadow(0 0 25px white)}
+}
+@keyframes flicker{
+ 0%,95%,100%{opacity:1}
+ 96%{opacity:.3}
+ 98%{opacity:.7}
+}
+@keyframes scan{
+ from{transform:translateY(0)}
+ to{transform:translateY(5px)}
+}
+.glitch{animation:glitch .15s infinite}
+@keyframes glitch{
+ 0%{transform:translate(0)}
+ 25%{transform:translate(2px,-1px)}
+ 50%{transform:translate(-2px,1px)}
+ 75%{transform:translate(1px,2px)}
+ 100%{transform:translate(0)}
+}
+</style>
+</head>
+<body>
+
+<div id="start">
+ <div style="font-size:42px">◉</div>
+ <div style="letter-spacing:5px">UNKNOWN SYSTEM</div>
+ <button id="begin">КОСНИТЕСЬ ДЛЯ ЗАПУСКА</button>
+ <p>ПОДКЛЮЧЕНИЕ УСТАНОВЛЕНО</p>
+</div>
+
+<div id="eyeScene" class="scene">
+ <div class="eye">
+  <svg viewBox="0 0 200 110">
+   <path d="M5 55 Q100 -10 195 55 Q100 120 5 55Z"
+    fill="none" stroke="white" stroke-width="5"/>
+   <circle cx="100" cy="55" r="37"
+    fill="#333" stroke="white" stroke-width="5"/>
+   <circle cx="100" cy="55" r="7" fill="white"/>
+  </svg>
+ </div>
+ <div class="notice">ВАС ЗАМЕТИЛИ</div>
+</div>
+
+<div id="terminalScene" class="scene">
+ <div id="terminal"></div>
+</div>
+
+<div id="redScene" class="scene">
+ <div class="redtitle">SYSTEM FAILURE</div>
+ <div class="ascii" id="ascii"></div>
+ <div class="sub">CONNECTION LOST</div>
+</div>
+
+<div id="endScene" class="scene">
+ <div class="endtitle">WE SEE YOU.</div>
+ <div class="sub">UNKNOWN SYSTEM // 2026</div>
+</div>
+
+<div class="noise"></div>
+
+<script>
+const scenes=[
+ document.getElementById('eyeScene'),
+ document.getElementById('terminalScene'),
+ document.getElementById('redScene'),
+ document.getElementById('endScene')
+];
+
+const terminalLines=[
+ "Booting Windows...",
+ "Boot error: 0x03527737",
+ "Boot error: 0x0266712",
+ "Boot error: 0x02897593",
+ "Boot error: 0x01447812",
+ "Boot error: 0x0150974",
+ "Boot error: 0x03873700",
+ "Boot error: 0x0700882",
+ "Boot error: 0x03803618",
+ "Memory section is locked!",
+ "Service UXCryptor started.",
+ "",
+ "UNKNOWN CONNECTION DETECTED.",
+ "USER IDENTIFIED."
+];
+
+let audioContext;
+let soundEnabled=false;
+
+function beep(freq=150,duration=.15){
+ if(!audioContext||!soundEnabled)return;
+ const osc=audioContext.createOscillator();
+ const gain=audioContext.createGain();
+ osc.type="sawtooth";
+ osc.frequency.value=freq;
+ gain.gain.setValueAtTime(.035,audioContext.currentTime);
+ gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+ osc.connect(gain);gain.connect(audioContext.destination);
+ osc.start();osc.stop(audioContext.currentTime+duration);
+}
+
+function showScene(index){
+ scenes.forEach(s=>s.classList.remove('active'));
+ scenes[index].classList.add('active');
+}
+
+function wait(ms){
+ return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+async function typeTerminal(){
+ const output=document.getElementById('terminal');
+ output.textContent="";
+ for(const line of terminalLines){
+  for(const char of line){
+   output.textContent+=char;
+   if(char!==" ")beep(90+Math.random()*100,.025);
+   await wait(22);
+  }
+  output.textContent+="\n";
+  await wait(280);
+ }
+}
+
+const art=`
+       .-""""-.
+     .'  .--.  '.
+    /   /    \\   \\
+   |   |  o o |   |
+   |   |   ^  |   |
+    \\   \\____/   /
+     '.        .'
+       '-.__.-'
+       /|    |\\
+      /_|____|_\\
+`;
+
+async function sequence(){
+ document.getElementById('start').style.display='none';
+ showScene(0);
+ await wait(3500);
+ showScene(1);
+ await typeTerminal();
+ await wait(1200);
+ showScene(2);
+ document.getElementById('redScene').classList.add('glitch');
+ beep(65,.8);
+ await wait(5500);
+ showScene(3);
+ await wait(5000);
+ showScene(0);
+}
+
+document.getElementById('ascii').textContent=art;
+
+document.getElementById('begin').addEventListener('click',()=>{
+ try{
+  audioContext=new (window.AudioContext||window.webkitAudioContext)();
+  audioContext.resume();
+  soundEnabled=true;
+  beep(220,.3);
+ }catch(e){}
+ sequence();
+});
+</script>
+</body>
+</html>
